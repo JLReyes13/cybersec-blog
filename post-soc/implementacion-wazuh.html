@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="Jose Luis Reyes">
+  <meta name="description" content="Integración de agentes de Ubuntu, macOS y Windows en Wazuh SIEM y validación de la recepción de alertas de Suricata.">
+  <title>Integración de Wazuh SIEM y agentes | SOC personal</title>
+  <link rel="icon" type="image/png" href="../images/general/icono.png">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="canonical" href="https://jlreyes13.github.io/cybersec-blog/post-soc/implementacion-wazuh.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Cybersecurity Blog | Jose Luis Reyes">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:title" content="Integración de Wazuh SIEM y agentes | SOC personal">
+  <meta property="og:description" content="Integración de agentes de Ubuntu, macOS y Windows en Wazuh SIEM y validación de la recepción de alertas de Suricata.">
+  <meta property="og:url" content="https://jlreyes13.github.io/cybersec-blog/post-soc/implementacion-wazuh.html">
+  <meta property="og:image" content="https://jlreyes13.github.io/cybersec-blog/images/images-SOC/post3/foto_5.png">
+  <meta property="og:image:width" content="1431">
+  <meta property="og:image:height" content="697">
+  <meta property="og:image:alt" content="Eventos de Suricata en el panel de Wazuh">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Integración de Wazuh SIEM y agentes | SOC personal">
+  <meta name="twitter:description" content="Integración de agentes de Ubuntu, macOS y Windows en Wazuh SIEM y validación de la recepción de alertas de Suricata.">
+  <meta name="twitter:image" content="https://jlreyes13.github.io/cybersec-blog/images/images-SOC/post3/foto_5.png">
+  <meta name="twitter:image:alt" content="Eventos de Suricata en el panel de Wazuh">
+</head>
+<body class="scanlines">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <header>
+    <div class="container header-content">
+      <p class="site-brand"><a href="../index.html">Cybersecurity Blog<span aria-hidden="true">_</span></a></p>
+      <nav aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a>
+        <a href="../laboratorios.html">Laboratorios</a>
+        <a href="../personal-soc.html" aria-current="location">SOC personal</a>
+        <a href="../about.html">Sobre mí</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" class="container soc-page">
+  <article class="post reveal">
+    <div class="post-heading">
+      <p class="eyebrow">Laboratorio propio</p>
+
+      <h1 class="post-title">
+        Integración de Wazuh SIEM y agentes para el monitoreo centralizado
+      </h1>
+
+      <p class="date">16 Dic 2026</p>
+
+      <div class="tags" aria-label="Temas del análisis">
+        <span>Wazuh</span>
+        <span>SIEM</span>
+        <span>Suricata</span>
+        <span>Monitoreo de endpoints</span>
+      </div>
+    </div>
+
+    <h2>Objetivo</h2>
+
+    <p>
+      Implementar Wazuh como plataforma SIEM para centralizar los
+      eventos de seguridad del SOC personal. Se integraron agentes
+      en Ubuntu, macOS y Windows, además de configurar la recopilación
+      de eventos de Suricata para consultarlos desde una misma plataforma.
+    </p>
+
+    <section class="lab-environment">
+      <h2>Entorno del laboratorio</h2>
+
+      <p>
+        Como continuación del laboratorio anterior, se incorporó Wazuh
+        para centralizar las alertas de Suricata y ampliar el monitoreo
+        a equipos con distintos sistemas operativos.
+      </p>
+
+      <div class="lab-diagram wazuh-diagram">
+        <div class="lab-diagram">
+          <div class="lab-device">
+            <span class="device-icon" aria-hidden="true">🖥️</span>
+            <h3>Ubuntu 22.04.5 LTS</h3>
+            <p>192.168.100.177</p>
+            <small>Servidor con DVWA y Suricata</small>
+          </div>
+          <div class="lab-device">
+            <span class="device-icon" aria-hidden="true">💻</span>
+            <h3>macOS 12.7.6</h3>
+            <p>192.168.100.62</p>
+            <small>Estación de trabajo</small>
+          </div>
+          <div class="lab-device">
+            <span class="device-icon" aria-hidden="true">💻</span>
+            <h3>Windows 10 Pro</h3>
+            <p>192.168.100.179</p>
+            <small>Estación de trabajo</small>
+          </div>
+        </div>
+        <div class="lab-arrow">
+          <span>Envío de eventos de los tres agentes</span>
+          <strong aria-hidden="true">↓</strong>
+        </div>
+          <div class="lab-device">
+            <span class="device-icon" aria-hidden="true">🛡️</span>
+            <h3>Wazuh Manager</h3>
+            <p>192.168.100.165</p>
+            <small>Recepción y análisis de eventos</small>
+          </div>
+      </div>
+
+      <p>
+        Los agentes mostrados en las evidencias corresponden a la
+        versión 4.7.5 de Wazuh utilizada durante esta práctica.
+      </p>
+    </section>
+
+    <h2>Implementación y validación</h2>
+
+    <h3>Estado inicial de Wazuh</h3>
+
+    <p class="answer">
+      Primero, se accedió al dashboard de Wazuh para comprobar
+      que la plataforma estuviera disponible. En ese momento
+      no había agentes registrados.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_1.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir dashboard inicial de Wazuh a tamaño completo"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_1.png"
+        alt="Dashboard de Wazuh sin agentes registrados"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <p class="answer">
+      También se verificó que el servicio Wazuh Manager estuviera
+      activo antes de comenzar a integrar los equipos.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_2.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir estado del servicio Wazuh Manager"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_2.png"
+        alt="Servicio Wazuh Manager activo y en ejecución"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <h3>Integración del servidor Ubuntu</h3>
+
+    <p class="answer">
+      Se instaló el agente Wazuh en el servidor Ubuntu donde
+      se encuentran DVWA y Suricata. Después, se comprobó
+      que el servicio estuviera activo para continuar con
+      la recopilación de registros.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_3.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir estado del agente Wazuh en Ubuntu"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_3.png"
+        alt="Servicio wazuh-agent activo en Ubuntu"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <h3>Recopilación de eventos de Suricata</h3>
+
+    <p class="answer">
+      Para centralizar los eventos del IDS, se agregó un bloque
+      de configuración al archivo <code>/var/ossec/etc/ossec.conf</code>.
+      Este permite que el agente lea
+      <code>/var/log/suricata/eve.json</code> en formato JSON.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_4.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir configuración de recopilación de eventos de Suricata"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_4.png"
+        alt="Bloque localfile para leer eve.json desde el agente Wazuh"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <p class="answer">
+      Después de reiniciar el agente, se verificó que los eventos
+      de Suricata aparecieran en la sección de seguridad de Wazuh.
+      Esto permitió comprobar que el SIEM recibía y procesaba
+      información del IDS.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_5.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir eventos de Suricata recibidos en Wazuh"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_5.png"
+        alt="Eventos de Suricata en Wazuh procesados mediante la regla 86601"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <p>
+      Los eventos mostrados corresponden a alertas
+      <code>SURICATA Ethertype unknown</code>. Se utilizaron
+      para validar la integración; por sí solos no confirman
+      actividad maliciosa.
+    </p>
+
+    <h3>Integración de macOS</h3>
+
+    <p class="answer">
+      Se instaló el agente Wazuh en macOS y se verificó que sus
+      componentes estuvieran en ejecución. Durante la configuración
+      se corrigió la dirección del Manager para establecer
+      la conexión con <code>192.168.100.165</code>.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_6.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir estado de los componentes del agente en macOS"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_6.png"
+        alt="Componentes del agente Wazuh en ejecución en macOS"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <h3>Integración de Windows</h3>
+
+    <p class="answer">
+      En Windows 10 Pro se instaló el agente mediante PowerShell
+      con permisos de administrador, indicando la dirección
+      del Manager y el nombre del equipo. Al finalizar,
+      se inició correctamente el servicio Wazuh.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_7.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir instalación e inicio del agente en Windows"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_7.png"
+        alt="Instalación del agente Wazuh e inicio del servicio en PowerShell"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <h3>Verificación de los agentes</h3>
+
+    <p class="answer">
+      Finalmente, se comprobó desde el dashboard que los tres
+      agentes aparecieran con estado Active. Esto confirmó
+      la conexión de Ubuntu, macOS y Windows con Wazuh Manager.
+    </p>
+
+    <a
+      class="evidence-link"
+      href="../images/images-SOC/post3/foto_8.png"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir listado de los tres agentes conectados a Wazuh"
+    >
+      <img
+        class="img-post"
+        src="../images/images-SOC/post3/foto_8.png"
+        alt="Agentes de Ubuntu, macOS y Windows con estado Active en Wazuh"
+        decoding="async"
+        loading="lazy"
+      >
+    </a>
+
+    <h2>Conclusión</h2>
+
+    <p>
+      La incorporación de Wazuh permitió conectar tres equipos con
+      distintos sistemas operativos y centralizar los eventos de
+      Suricata. A diferencia del laboratorio anterior, ahora es
+      posible consultar las alertas del IDS desde el SIEM.
+    </p>
+
+    <p>
+      En esta etapa se validó la conexión de los agentes y la
+      recepción de eventos de Suricata. Como siguiente paso,
+      se comprobarán las fuentes de registros de cada endpoint
+      y se realizarán pruebas controladas para evaluar y mejorar
+      las detecciones.
+    </p>
+
+    <div class="post-actions">
+      <a href="../personal-soc.html">← Volver a SOC personal</a>
+    </div>
+  </article>
+</main>
+<footer>
+    <div class="footer-content">
+    <p class="visitor-count" role="status">Visitas al blog: no disponible</p>
+      <p>© 2026 Jose Luis Reyes | Cybersecurity Blog</p>
+      <nav class="footer-links" aria-label="Enlaces del sitio">
+        <a href="https://github.com/JLReyes13" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/jos%C3%A9-luis-reyes-791198334" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../script.js?v=counter-2"></script>
+</body>
+</html>

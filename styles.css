@@ -253,3 +253,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* Contador de visitas compartido. */
 .footer-content { flex-wrap: wrap; }
 .footer-content .visitor-count { order: 1; flex-basis: 100%; color: var(--muted); font-size: 12px; }
+
+.wazuh-diagram { flex-direction: column; }
+.wazuh-diagram .lab-diagram { margin: 0; }
+.wazuh-diagram .lab-arrow strong { transform: none; }
